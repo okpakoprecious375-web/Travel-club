@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Dashboard</title>
+</head>
+<body>
+
+<h2>Admin Login</h2>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+
+<h2>Leads</h2>
+<ul id="leadList"></ul>
+
+<script>
+let token = "";
+
+async function login() {
+  const res = await fetch("/login", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      username: document.getElementById("user").value,
+      password: document.getElementById("pass").value
+    })
+  });
+
+  const data = await res.json();
+
+  if (data.success) {
+    token = data.token;
+    loadLeads();
+  } else {
+    alert("Login failed");
+  }
+}
+
+async function loadLeads() {
+  const res = await fetch("/leads", {
+    headers: { authorization: token }
+  });
+
+  const data = await res.json();
+  const list = document.getElementById("leadList");
+  list.innerHTML = "";
+
+  data.forEach(lead => {
+    const li = document.createElement("li");
+    li.innerHTML = `
+      ${lead.name} - ${lead.email}
+      <button onclick="deleteLead(${lead.id})">Delete</button>
+    `;
+    list.appendChild(li);
+  });
+}
+
+async function deleteLead(id) {
+  await fetch("/lead/" + id, {
+    method: "DELETE",
+    headers: { authorization: token }
+  });
+  loadLeads();
+}
+</script>
+
+</body>
+</html>
